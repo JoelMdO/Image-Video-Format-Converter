@@ -4,6 +4,7 @@ FromPNGtoWEBP is an in-progress Flask application that helps designers and devel
 
 - Converting PNG images to modern WEBP files.
 - Translating WEBP images back to PNG when legacy compatibility is required.
+- Optimizing GIFs losslessly while preserving how the animation looks and plays.
 - Turning MP4 videos into WEBM for web delivery.
 - Processing SVG artwork into WEBP while preserving transparency.
 - Generating favicon and platform icon bundles (ICO, PNG, Apple touch) from a single source image.
@@ -24,6 +25,17 @@ The application is **under active development**. Interfaces, APIs, and feature c
    flask --app app.main run
    ```
 4. Open a browser at `http://localhost:5000` and upload assets through the UI.
+
+## Optimize a GIF
+
+Run `pnpm install` from the repository root to install [Gifsicle](https://www.npmjs.com/package/gifsicle)
+locally before starting Flask.
+
+Choose **Optimize GIF**, select a GIF, and click **Upload**. The app saves the result as
+`<name>-optimized.gif` in the server user's Downloads folder and reports the size change.
+If lossless optimization finds no savings, the app saves an exact copy. Large GIFs can take
+time and require free disk space for both the upload and the output. The savings depend on the
+animation and how the original GIF was encoded.
 
 ## Key Components
 

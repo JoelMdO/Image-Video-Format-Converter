@@ -10,7 +10,10 @@
   <script src="https://unpkg.com/htmx.org@1.9.10"></script>
    <!-- Tailwind (CDN for simplicity) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="{{ url_for('static', filename='button_pressed.js') }}" defer></script>
+    {# Original: <script src="{{ url_for('static', filename='button_pressed.js') }}" defer></script> #}
+    {# Changed by Codex | 2026-12-13
+       Reason: Use one menu handler for all conversion modes.
+       Impact: The upload script also handles Convert Video and Optimize GIF. #}
 </head>
 <body>
     <main>
@@ -20,7 +23,8 @@
     <div class="menu-toggle" data-mobile-app-toggle>
         <button
             type="button"
-            class="button-convert active"
+            {# Original: class="button-convert active" #}
+            class="button-convert{% if not (gif_result or gif_error) %} active{% endif %}"
             hx-post="/toggle"
             hx-trigger="click"
             hx-vals='{"mode": "convert"}'
@@ -48,13 +52,43 @@
             hx-swap="none"
         >
             Convert a FAVICON
-        </button> 
+        </button>
+        <button
+            type="button"
+            class="button-gif{% if gif_result or gif_error %} active{% endif %}"
+            hx-post="/toggle"
+            hx-vals='{"mode": "gif-optimize"}'
+            hx-swap="none"
+        >
+            Optimize GIF
+        </button>
     </div>
     <form method="POST" action="/upload" enctype="multipart/form-data">
-        <label>
-        <input type="file" name="file">
+        <input type="hidden" name="mode" id="upload-mode"
+               value="{{ 'gif-optimize' if gif_result or gif_error else '' }}">
+        {# Original: <label><input type="file" name="file"> #}
+        <input type="file" name="file" aria-label="File to upload"
+               {% if gif_result or gif_error %}accept=".gif,image/gif"{% endif %}>
         <input type="submit" value="Upload">
+        <p id="gif-progress" role="status" hidden>Uploading and optimizing your GIF…</p>
     </form>
+    {% if gif_result %}
+    <div role="status">
+        {% if gif_result.output_size < gif_result.original_size %}
+        <p>GIF optimized from {{ gif_result.original_size | filesizeformat(true) }}
+           to {{ gif_result.output_size | filesizeformat(true) }}.</p>
+        {% else %}
+        <p>No lossless size reduction was found. The copy is
+           {{ gif_result.output_size | filesizeformat(true) }}.</p>
+        {% endif %}
+        <p>Saved to Downloads as <strong>{{ gif_result.filename }}</strong>.</p>
+    </div>
+    {% elif gif_error %}
+    <p role="alert">{{ gif_error }}</p>
+    {% endif %}
+    {# Changed by Codex | 2026-12-13
+       Reason: Add the GIF option and report the outcome next to the upload form.
+       Impact: Keeps GIF mode selected so users can optimize another file. #}
 </main>
 <section>
     <img src="{{ url_for('static', filename='logo.png') }}" alt="Logo">

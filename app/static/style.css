@@ -92,7 +92,12 @@ input[type="submit"]:hover {
   display: flex;
   justify-content: center;
   gap: 0;
-  width: 60%;
+  /* Original: width: 60%; */
+  width: min(100%, 52rem);
+  flex-wrap: wrap;
+  /* Changed by Codex | 2026-12-13
+     Reason: Fit the fourth conversion mode on narrow screens.
+     Impact: Conversion buttons can wrap when space is limited. */
   border: 1px solid #1779ba;
   border-radius: 0.625rem;
   overflow: hidden;
