@@ -7,6 +7,7 @@ from services.video_to_webm import video_to_webm
 from services.file_extension import file_extension
 from services.svg_to_webp import svg_to_webp
 from services.video_to_h264 import video_to_h264
+from services.optimize_gif import optimize_gif
 
 app = Flask(__name__)
 # Track which conversion mode should run (convert vs favicon)
@@ -21,6 +22,11 @@ def index():
 def toggle() -> str | dict[str, str]:
     global toggle_state
     payload = request.form or (request.get_json(silent=True) or {})
+    if payload.get("mode") == "gif-optimize":
+        return {"message": "Toggle value received", "mode": "gif-optimize"}
+    # Changed by Codex | 2026-12-13
+    # Reason: Select GIF optimization through the upload form.
+    # Impact: The GIF toggle leaves the shared legacy conversion mode untouched.
     toggle_state["mode"] = payload.get("mode", "convert")
     print(f"Toggle Updated: {toggle_state['mode']}")
     if toggle_state["mode"] == "video-convert":
@@ -41,6 +47,25 @@ def upload_file():
     if 'file' not in request.files:
         return 'No file part', 400
     file = request.files['file']
+    if request.form.get("mode") == "gif-optimize":
+        try:
+            result = optimize_gif(file)
+        except ValueError as error:
+            return render_template("index.html", gif_error=str(error)), 400
+        except FileNotFoundError:
+            app.logger.warning("Gifsicle is unavailable")
+            return render_template(
+                "index.html", gif_error="Run pnpm install in the app folder to install Gifsicle."
+            ), 503
+        except OSError:
+            app.logger.warning("GIF optimization could not complete")
+            return render_template(
+                "index.html", gif_error="Could not optimize and save the GIF. Try again."
+            ), 500
+        return render_template("index.html", gif_result=result)
+    # Changed by Codex | 2026-12-13
+    # Reason: Dispatch the requested GIF mode before legacy conversions.
+    # Impact: GIF uploads get dedicated size reports and errors.
     print(f"file to name", file.filename)
     if file.filename == '':
         return 'No selected file', 400
